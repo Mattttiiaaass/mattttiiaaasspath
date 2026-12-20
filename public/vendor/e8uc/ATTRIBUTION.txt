@@ -1,0 +1,6 @@
+NovaSparx browser texture/mesh runtime and WebGL renderer by E8uc.
+Source: https://github.com/E8uc/Fortnite-agent
+Published scripts retrieved 20 December 2026, revisions 126 and 140.
+Used with permission confirmed by the project owner, Matti, on 20 December 2026.
+Local adaptations: same-origin runtime location; mobile pixel ratio capped at 1.5.
+The remote browser runtime and location indexes remain hosted by E8uc.

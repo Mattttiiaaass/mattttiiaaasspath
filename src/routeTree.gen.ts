@@ -14,6 +14,8 @@ import { Route as JsonRouteImport } from './routes/json'
 import { Route as DotwellKnownDiscordRouteImport } from './routes/[.]well-known.discord'
 import { Route as ApiPublicAssetJsonRouteImport } from './routes/api/public/asset-json'
 import { Route as ApiPublicAssetThumbnailRouteImport } from './routes/api/public/asset-thumbnail'
+import { Route as ApiPublicModelDataSplatRouteImport } from './routes/api/public/model-data/$'
+import { Route as ApiPublicModelRuntimeSplatRouteImport } from './routes/api/public/model-runtime/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +42,17 @@ const ApiPublicAssetThumbnailRoute = ApiPublicAssetThumbnailRouteImport.update({
   path: '/api/public/asset-thumbnail',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicModelDataSplatRoute = ApiPublicModelDataSplatRouteImport.update({
+  id: '/api/public/model-data/$',
+  path: '/api/public/model-data/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicModelRuntimeSplatRoute =
+  ApiPublicModelRuntimeSplatRouteImport.update({
+    id: '/api/public/model-runtime/$',
+    path: '/api/public/model-runtime/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +60,8 @@ export interface FileRoutesByFullPath {
   '/.well-known/discord': typeof DotwellKnownDiscordRoute
   '/api/public/asset-json': typeof ApiPublicAssetJsonRoute
   '/api/public/asset-thumbnail': typeof ApiPublicAssetThumbnailRoute
+  '/api/public/model-data/$': typeof ApiPublicModelDataSplatRoute
+  '/api/public/model-runtime/$': typeof ApiPublicModelRuntimeSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +69,8 @@ export interface FileRoutesByTo {
   '/.well-known/discord': typeof DotwellKnownDiscordRoute
   '/api/public/asset-json': typeof ApiPublicAssetJsonRoute
   '/api/public/asset-thumbnail': typeof ApiPublicAssetThumbnailRoute
+  '/api/public/model-data/$': typeof ApiPublicModelDataSplatRoute
+  '/api/public/model-runtime/$': typeof ApiPublicModelRuntimeSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,6 +79,8 @@ export interface FileRoutesById {
   '/.well-known/discord': typeof DotwellKnownDiscordRoute
   '/api/public/asset-json': typeof ApiPublicAssetJsonRoute
   '/api/public/asset-thumbnail': typeof ApiPublicAssetThumbnailRoute
+  '/api/public/model-data/$': typeof ApiPublicModelDataSplatRoute
+  '/api/public/model-runtime/$': typeof ApiPublicModelRuntimeSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -71,6 +90,8 @@ export interface FileRouteTypes {
     | '/.well-known/discord'
     | '/api/public/asset-json'
     | '/api/public/asset-thumbnail'
+    | '/api/public/model-data/$'
+    | '/api/public/model-runtime/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -78,6 +99,8 @@ export interface FileRouteTypes {
     | '/.well-known/discord'
     | '/api/public/asset-json'
     | '/api/public/asset-thumbnail'
+    | '/api/public/model-data/$'
+    | '/api/public/model-runtime/$'
   id:
     | '__root__'
     | '/'
@@ -85,6 +108,8 @@ export interface FileRouteTypes {
     | '/.well-known/discord'
     | '/api/public/asset-json'
     | '/api/public/asset-thumbnail'
+    | '/api/public/model-data/$'
+    | '/api/public/model-runtime/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -93,6 +118,8 @@ export interface RootRouteChildren {
   DotwellKnownDiscordRoute: typeof DotwellKnownDiscordRoute
   ApiPublicAssetJsonRoute: typeof ApiPublicAssetJsonRoute
   ApiPublicAssetThumbnailRoute: typeof ApiPublicAssetThumbnailRoute
+  ApiPublicModelDataSplatRoute: typeof ApiPublicModelDataSplatRoute
+  ApiPublicModelRuntimeSplatRoute: typeof ApiPublicModelRuntimeSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -132,6 +159,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAssetThumbnailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/model-data/$': {
+      id: '/api/public/model-data/$'
+      path: '/api/public/model-data/$'
+      fullPath: '/api/public/model-data/$'
+      preLoaderRoute: typeof ApiPublicModelDataSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/model-runtime/$': {
+      id: '/api/public/model-runtime/$'
+      path: '/api/public/model-runtime/$'
+      fullPath: '/api/public/model-runtime/$'
+      preLoaderRoute: typeof ApiPublicModelRuntimeSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -141,6 +182,8 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownDiscordRoute: DotwellKnownDiscordRoute,
   ApiPublicAssetJsonRoute: ApiPublicAssetJsonRoute,
   ApiPublicAssetThumbnailRoute: ApiPublicAssetThumbnailRoute,
+  ApiPublicModelDataSplatRoute: ApiPublicModelDataSplatRoute,
+  ApiPublicModelRuntimeSplatRoute: ApiPublicModelRuntimeSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
