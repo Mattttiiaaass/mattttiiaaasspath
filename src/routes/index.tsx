@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import assetIndexAll from "@/assets/fortnite_assets_all.gz.asset.json";
 import assetIndexNew from "@/assets/fortnite_assets_new.gz.asset.json";
+import ModelViewer from "@/components/ModelViewer";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -91,6 +92,7 @@ function AssetThumb({ apiPath }: { apiPath: string }) {
 
 
 function Index() {
+  const [modelPath, setModelPath] = useState<string | null>(null);
   const [source, setSource] = useState<SourceKey>("all");
   const [fileType, setFileType] = useState<string>("all");
   const [status, setStatus] = useState<Status>("idle");
@@ -343,6 +345,12 @@ function Index() {
                     </span>
                   </div>
                   <div className="col-span-2 flex gap-2 sm:col-span-1 sm:shrink-0">
+                    <button
+                      onClick={() => setModelPath(raw)}
+                      className="flex-1 rounded-lg border border-primary/60 px-3 py-1.5 text-xs text-primary transition hover:bg-primary/10 sm:flex-none"
+                    >
+                      3D View
+                    </button>
                     <a
                       href={previewUrl(apiPath)}
                       target="_blank"
@@ -379,6 +387,7 @@ function Index() {
           </p>
         )}
       </main>
+      {modelPath && <ModelViewer path={modelPath} onClose={() => setModelPath(null)} />}
     </div>
   );
 }

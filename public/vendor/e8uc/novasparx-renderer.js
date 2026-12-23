@@ -2540,7 +2540,7 @@
     const state = {
       // Face a native axis; horizontal surfaces start from above.
       yaw: flatMesh || bounds.sizeY < bounds.sizeX ? -Math.PI / 2 : 0,
-      pitch: flatMesh ? Math.PI / 2 : 0,
+      pitch: flatMesh ? Math.PI / 2 : Math.PI / 5,
 
       zoom:
         1,
@@ -3760,7 +3760,7 @@
             clamp(
               state.zoom *
                 Math.exp(
-                  -event.deltaY *
+                  -event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1) *
                   0.0012
                 ),
               0.35,

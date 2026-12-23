@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- The in-site Fortnite mesh viewer uses E8uc's permitted NovaSparx browser parser and WebGL renderer, loaded only after opening the viewer; use the `3d-game` skill for rendering or performance changes. Why: game geometry is decoded in the browser rather than redirected to an external website.
