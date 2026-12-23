@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { isMeshPath, modelRange, publicModelUrl, validRuntimePath } from "../lib/model-source";
 
 describe("Fortnite model sources", () => {
