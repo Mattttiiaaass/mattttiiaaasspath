@@ -1,4 +1,5 @@
 # Current work
 
-- [ ] Connect the E8uc browser parser and native model rendering, with the user's confirmed permission.
-- [ ] Test a real Fortnite mesh and report any upstream loading restriction.
+- [x] Connect the permitted browser parser and in-site model rendering.
+- [x] Improve texture timeouts, fallback rendering, and cleanup when closing the viewer.
+- [x] Verify a real Fortnite mesh and viewer controls in the running app.

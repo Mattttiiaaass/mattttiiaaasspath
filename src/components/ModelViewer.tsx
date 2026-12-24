@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { waitForMaterials } from "@/lib/model-loading";
 
 type MeshManifest = { geometry: { positions: Float32Array; indices: Uint32Array }; [key: string]: unknown };
 type MeshResult = { manifest: MeshManifest; materialPromise?: Promise<MeshResult>; missingMaterials?: number[] };
@@ -32,6 +33,7 @@ export default function ModelViewer({ path, onClose }: { path: string; onClose()
   useEffect(() => {
     const controller = new AbortController();
     let closed = false;
+    let currentViewer: Viewer | null = null;
     setReady(false);
     setError("");
     setWireframe(false);
@@ -56,17 +58,33 @@ export default function ModelViewer({ path, onClose }: { path: string; onClose()
         const materials = result.materialPromise?.catch(() => null);
         if (closed || !host.current) return;
         setStatus("Drawing model…");
-        viewer.current = await engine.NovaSparxRenderer!.mount(result.manifest, host.current, { signal: controller.signal });
-        if (closed) { viewer.current.dispose(); viewer.current = null; return; }
+        currentViewer = await engine.NovaSparxRenderer!.mount(result.manifest, host.current, { signal: controller.signal });
+        if (closed) { currentViewer.dispose(); return; }
+        viewer.current = currentViewer;
+        window.clearTimeout(timeout);
         setReady(true);
         setStatus(`${viewer.current.triangleCount.toLocaleString()} triangles · Loading materials…`);
-        const upgraded = await materials;
+        const upgraded = await waitForMaterials(materials, controller.signal);
         if (closed) return;
         if (upgraded && host.current) {
-          viewer.current.dispose();
-          viewer.current = await engine.NovaSparxRenderer!.mount(upgraded.manifest, host.current, { signal: controller.signal });
+          try {
+            // Keep the first model visible until its textured replacement is ready.
+            const replacement = await engine.NovaSparxRenderer!.mount(upgraded.manifest, host.current, { signal: controller.signal });
+            if (closed) { replacement.dispose(); return; }
+            currentViewer?.dispose();
+            currentViewer = replacement;
+            viewer.current = replacement;
+            setWireframe(false);
+          } catch (cause) {
+            if (closed) return;
+            console.warn("Model materials could not be drawn", cause);
+            setStatus(`${currentViewer?.triangleCount.toLocaleString()} triangles · Geometry loaded; materials could not be displayed`);
+            return;
+          }
         }
-        setStatus(`${viewer.current.triangleCount.toLocaleString()} triangles · ${upgraded && !upgraded.missingMaterials?.length ? "Model loaded" : "Geometry loaded; some materials may be unavailable"}`);
+        const finalResult = upgraded ?? result;
+        const hasMaterials = upgraded ? !upgraded.missingMaterials?.length : !result.materialPromise && !result.missingMaterials?.length;
+        setStatus(`${viewer.current.triangleCount.toLocaleString()} triangles · ${hasMaterials ? "Model loaded" : `Geometry loaded; ${finalResult.missingMaterials?.length ? `${finalResult.missingMaterials.length} material(s) unavailable` : "some materials may be unavailable"}`}`);
         window.clearTimeout(timeout);
       } catch (cause) {
         if (closed || controller.signal.aborted) return;
@@ -80,8 +98,8 @@ export default function ModelViewer({ path, onClose }: { path: string; onClose()
       closed = true;
       window.clearTimeout(timeout);
       controller.abort("viewer-closed");
-      viewer.current?.dispose();
-      viewer.current = null;
+      currentViewer?.dispose();
+      if (viewer.current === currentViewer) viewer.current = null;
     };
   }, [path, attempt]);
 
@@ -95,6 +113,7 @@ export default function ModelViewer({ path, onClose }: { path: string; onClose()
         <button disabled={!ready} onClick={() => setWireframe(viewer.current?.toggleWireframe() ?? false)} aria-pressed={wireframe} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Wireframe</button>
         <button disabled={!ready} onClick={() => viewer.current?.zoomBy(1.2)} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Zoom in</button>
         <button disabled={!ready} onClick={() => viewer.current?.zoomBy(1 / 1.2)} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Zoom out</button>
+        <button disabled={!ready} onClick={() => setAttempt((value) => value + 1)} className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40">Reload model</button>
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-border bg-background">
         <div ref={host} data-testid="mesh-canvas" data-scene-ready={ready || undefined} className="h-full w-full touch-none" />
