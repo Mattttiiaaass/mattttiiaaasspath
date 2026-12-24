@@ -104,7 +104,7 @@ export default function ModelViewer({ path, onClose }: { path: string; onClose()
           <button onClick={() => setAttempt((value) => value + 1)} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Retry model</button>
         </div>}
       </div>
-      <p role="status" className="text-xs text-muted-foreground">{ready ? status : "Powered by E8uc’s NovaSparx browser parser. No external page is embedded."}</p>
+      <p role="status" className="text-xs text-muted-foreground">{ready ? status : "Models load directly in your browser."}</p>
       <p className="text-xs text-muted-foreground">Drag to rotate · Scroll or pinch to zoom · Right-drag to pan</p>
     </DialogContent>
   </Dialog>;
