@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - The in-site Fortnite mesh viewer uses E8uc's permitted NovaSparx browser parser and WebGL renderer, loaded only after opening the viewer; use the `3d-game` skill for rendering or performance changes. Why: game geometry is decoded in the browser rather than redirected to an external website.
+- Audio playback uses the same permitted browser parser on demand, with local blob URLs revoked on close and neutral user-facing errors. Why: audio stays in the site without retaining playback resources or exposing parser branding.
