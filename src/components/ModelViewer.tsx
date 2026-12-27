@@ -90,7 +90,7 @@ export default function ModelViewer({ path, onClose }: { path: string; onClose()
         if (closed || controller.signal.aborted) return;
         window.clearTimeout(timeout);
         console.error("Mesh preview failed", cause);
-        setError(cause instanceof Error ? cause.message : "This mesh could not be loaded. Try another model.");
+        setError("This mesh could not be loaded. Retry or try another model.");
       }
     }
     void run();
