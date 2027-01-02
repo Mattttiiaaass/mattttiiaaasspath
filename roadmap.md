@@ -1,5 +1,9 @@
 # Current work
 
+- [x] Remember copied assets on the visitor's device with green thumbnail checkmarks.
+- [x] Add excluded search words for both All and New.
+- [x] Verify copy persistence, exclusions, and clipboard failure in the running app.
+
 - [x] Add an unbranded in-site audio player using the permitted GitHub parser.
 - [x] Check playback, error messages, retry, and closing with controlled audio on desktop and phone-sized screens.
 

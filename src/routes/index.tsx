@@ -5,8 +5,12 @@ import assetIndexNew from "@/assets/fortnite_assets_new.gz.asset.json";
 import ModelViewer from "@/components/ModelViewer";
 import AudioPlayer from "@/components/AudioPlayer";
 import { isAudioPath } from "@/lib/audio-loading";
+import { Check } from "lucide-react";
+import { COPIED_ASSETS_KEY, matchesAsset, readCopiedAssets, searchWords } from "@/lib/asset-search";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { exclude?: string } =>
+    typeof search["exclude"] === "string" && search["exclude"] ? { exclude: search["exclude"] } : {},
   head: () => ({
     meta: [
       { title: "FN Asset Path Finder — Search Fortnite Asset Paths" },
@@ -57,7 +61,7 @@ function previewUrl(apiPath: string) {
 }
 
 
-function AssetThumb({ apiPath }: { apiPath: string }) {
+function AssetThumb({ apiPath, saved }: { apiPath: string; saved: boolean }) {
   const src = `/api/public/asset-thumbnail?path=${encodeURIComponent(apiPath)}`;
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -69,6 +73,7 @@ function AssetThumb({ apiPath }: { apiPath: string }) {
 
   return (
     <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-muted/40">
+      {saved && <span role="img" aria-label="Copied asset" title="Copied · remembered on this device" className="absolute inset-0 z-10 grid place-items-center bg-primary/10 text-accent"><Check aria-hidden className="size-7" strokeWidth={3} /></span>}
       {!loaded && (
         <span className="absolute grid size-full place-items-center bg-primary/10 text-lg text-primary" aria-hidden>
           {failed ? "◇" : "·"}
@@ -94,6 +99,8 @@ function AssetThumb({ apiPath }: { apiPath: string }) {
 
 
 function Index() {
+  const { exclude = "" } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [modelPath, setModelPath] = useState<string | null>(null);
   const [audioPath, setAudioPath] = useState<string | null>(null);
   const [source, setSource] = useState<SourceKey>("all");
@@ -109,6 +116,19 @@ function Index() {
   const [addC, setAddC] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [copied, setCopied] = useState<string | null>(null);
+  const [savedAssets, setSavedAssets] = useState<Set<string>>(new Set());
+  const savedAssetsRef = useRef(new Set<string>());
+  const [copyNotice, setCopyNotice] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = readCopiedAssets(window.localStorage.getItem(COPIED_ASSETS_KEY));
+      savedAssetsRef.current = saved;
+      setSavedAssets(saved);
+    } catch {
+      // Private browsing may deny device storage; copying remains available.
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,17 +166,12 @@ function Index() {
   }, [source]);
 
   const results = useMemo(() => {
-    const kws = submitted.toLowerCase().split(/[\s,]+/).filter(Boolean);
+    const kws = searchWords(submitted);
     if (!kws.length || status !== "ready") return [];
+    const excluded = searchWords(exclude);
     const prefix = fileType === "all" ? null : fileType.toLowerCase() + "_";
-    return assetsRef.current.filter((p) => {
-      const lower = p.toLowerCase();
-      if (!kws.every((kw) => lower.includes(kw))) return false;
-      if (!prefix) return true;
-      const name = lower.split("/").pop() ?? lower;
-      return name.startsWith(prefix);
-    });
-  }, [submitted, status, source, fileType]);
+    return assetsRef.current.filter(p => matchesAsset(p, kws, excluded, prefix));
+  }, [submitted, status, source, fileType, exclude]);
 
   const shown = results.slice(0, limit);
 
@@ -165,9 +180,23 @@ function Index() {
     setSubmitted(query.trim());
   }
 
-  async function copy(text: string) {
-    await navigator.clipboard.writeText(text);
+  async function copy(text: string, raw: string) {
+    setCopyNotice("");
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      setCopyNotice("Could not copy. Please allow clipboard access and try again.");
+      return;
+    }
     setCopied(text);
+    const saved = new Set(savedAssetsRef.current).add(raw);
+    savedAssetsRef.current = saved;
+    setSavedAssets(saved);
+    try {
+      window.localStorage.setItem(COPIED_ASSETS_KEY, JSON.stringify([...saved]));
+    } catch {
+      setCopyNotice("Copied, but this browser could not remember the checkmark. Allow device storage to keep it after returning.");
+    }
     setTimeout(() => setCopied((c) => (c === text ? null : c)), 1500);
   }
 
@@ -276,6 +305,25 @@ function Index() {
             </button>
           </div>
 
+          <div className="mt-3">
+            <label htmlFor="excluded-words" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Exclude words</label>
+            <input id="excluded-words" value={exclude}
+              onChange={e => {
+                const value = e.target.value;
+                setLimit(PAGE_SIZE);
+                void navigate({ to: ".", search: prev => {
+                  const next = { ...prev };
+                  if (value) next.exclude = value;
+                  else delete next.exclude;
+                  return next;
+                }, replace: true });
+              }}
+              placeholder="Words to hide, separated by spaces or commas"
+              aria-describedby="exclude-help" autoComplete="off"
+              className="mt-2 w-full rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
+            <p id="exclude-help" className="mt-2 text-xs text-muted-foreground">Hide paths containing any of these words. Applies to All and New.</p>
+          </div>
+
           <div className="mt-4 flex flex-wrap gap-5 text-sm">
             <label className="flex cursor-pointer items-center gap-2">
               <input
@@ -297,6 +345,7 @@ function Index() {
             </label>
           </div>
         </section>
+        {copyNotice && <p role="status" className="mt-4 text-sm text-muted-foreground">{copyNotice}</p>}
 
         {!submitted && status === "ready" && (
           <a
@@ -335,7 +384,7 @@ function Index() {
                   key={`${raw}-${i}`}
                   className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-3 py-3 transition hover:bg-muted/50 sm:flex sm:px-4"
                 >
-                  <AssetThumb apiPath={apiPath} />
+                  <AssetThumb apiPath={apiPath} saved={savedAssets.has(raw)} />
                   <div className="min-w-0 sm:flex sm:min-w-0 sm:flex-1 sm:items-center sm:gap-3">
                     <span className="hidden w-8 shrink-0 text-xs tabular-nums text-muted-foreground sm:block">
                       {i + 1}
@@ -367,7 +416,7 @@ function Index() {
                       JSON
                     </a>
                     <button
-                      onClick={() => void copy(display)}
+                      onClick={() => void copy(display, raw)}
                       className="flex-1 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground transition hover:border-primary hover:text-primary sm:flex-none sm:px-2 sm:py-1"
                     >
                       {copied === display ? "Copied" : "Copy"}
